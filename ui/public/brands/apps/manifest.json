@@ -1401,6 +1401,13 @@
       "darkAsset": "/brands/apps/okara-dark.svg"
     },
     {
+      "slug": "ollama",
+      "provider": "Ollama",
+      "catalogVisible": true,
+      "localAsset": "/brands/apps/ollama.svg",
+      "darkAsset": "/brands/apps/ollama-dark.svg"
+    },
+    {
       "slug": "olostep",
       "provider": "Olostep",
       "catalogVisible": true,

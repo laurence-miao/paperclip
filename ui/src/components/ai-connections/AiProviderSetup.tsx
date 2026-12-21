@@ -88,6 +88,8 @@ export function AiProviderSetup({
   initialProvider,
   initialProtocol,
   initialPluginKey,
+  initialBaseUrl,
+  initialAuth,
   providerLabel,
   advancedOnly = false,
   providerGrid = false,
@@ -104,6 +106,9 @@ export function AiProviderSetup({
   initialProvider?: ProviderChoice;
   initialProtocol?: AiProviderRouting["protocol"];
   initialPluginKey?: string;
+  /** Editable starting values from a catalog preset; reconnect keeps the saved route. */
+  initialBaseUrl?: string;
+  initialAuth?: AiProviderRouting["auth"];
   providerLabel?: string;
   advancedOnly?: boolean;
   providerGrid?: boolean;
@@ -141,9 +146,9 @@ export function AiProviderSetup({
     reconnect?.routing?.protocol ?? initialProtocol ?? "responses",
   );
   const [auth, setAuth] = useState<AiProviderRouting["auth"]>(
-    reconnect?.routing?.auth ?? "bearer",
+    reconnect?.routing?.auth ?? initialAuth ?? "bearer",
   );
-  const [baseUrl, setBaseUrl] = useState(reconnect?.routing?.baseUrl ?? "");
+  const [baseUrl, setBaseUrl] = useState(reconnect?.routing?.baseUrl ?? initialBaseUrl ?? "");
   const [region, setRegion] = useState(
     reconnect?.routing?.region ?? (initialProvider === "boundless" ? "us" : "us-east-1"),
   );

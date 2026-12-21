@@ -234,16 +234,26 @@ export function aiConnectionCatalogSlug(provider: string, routing?: Pick<AiProvi
   return routing?.kind ?? provider;
 }
 
+/** Ollama's default OpenAI-compatible endpoint: https://docs.ollama.com/api/openai-compatibility */
+export const OLLAMA_DEFAULT_BASE_URL = "http://localhost:11434/v1";
+
 /** Direct catalog setup presets; legacy gateway links still open their existing setup. */
 export function aiProviderSetupPreset(source: string | null): {
   provider: "openrouter" | "bedrock" | "boundless" | "gateway" | "local" | "google";
   protocol?: AiProviderRouting["protocol"];
   label?: string;
+  /** Editable starting values; the saved routing records no preset identity. */
+  baseUrl?: string;
+  auth?: AiProviderRouting["auth"];
 } | undefined {
   switch (source) {
     case "responses-api": return { provider: "gateway", protocol: "responses", label: "Responses API" };
     case "messages-api": return { provider: "gateway", protocol: "messages", label: "Messages API" };
     case "chat-completions-api": return { provider: "gateway", protocol: "chat", label: "Chat Completions API" };
+    // Ollama ignores API keys on its local server. Saved accounts are ordinary
+    // local endpoints, so they list under Local endpoint after setup.
+    case "ollama":
+      return { provider: "local", protocol: "chat", label: "Ollama", baseUrl: OLLAMA_DEFAULT_BASE_URL, auth: "none" };
     case "antigravity":
     case "google":
     case "google-ai":

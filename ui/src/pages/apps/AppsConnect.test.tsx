@@ -439,3 +439,20 @@ describe("AppsConnect Antigravity routing and branding", () => {
     expect(host.textContent).not.toContain("Connect with Paperclip");
   });
 });
+
+describe("AppsConnect Ollama preset", () => {
+  it("opens the local endpoint setup prefilled for Ollama", async () => {
+    mocks.searchParams = new URLSearchParams({ source: "ollama" });
+    renderAppsConnect();
+
+    await vi.waitFor(() => {
+      expect(host.textContent).toContain("Connect Ollama");
+    });
+    expect(host.querySelector<HTMLInputElement>('input[aria-label="Provider URL"]')?.value).toBe(
+      "http://localhost:11434/v1",
+    );
+    expect(host.querySelector('[aria-label="API format"]')?.textContent).toContain("Chat Completions");
+    expect(host.querySelector('[aria-label="Authentication"]')?.textContent).toContain("No authentication");
+    expect(host.querySelector('input[aria-label="API key"]')).toBeNull();
+  });
+});

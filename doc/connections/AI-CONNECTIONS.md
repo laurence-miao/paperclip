@@ -198,7 +198,7 @@ Anthropic offers Claude subscription and Claude API key; the unsupported duplica
 validation also pairs AI metadata with runtime authentication and rejects unsupported
 sign-in methods. Provider artwork and source provenance live in
 `ui/public/brands/apps/manifest.json`; OpenRouter uses its official sign-in assets,
-and OpenAI/Grok reuse the repository's pinned Lobe Icons source and license.
+and OpenAI/Grok/Ollama reuse the repository's pinned Lobe Icons source and license.
 
 Provider/method metadata lives in `config.ai`. Credentials live on the existing
 grant through encrypted vault secret references, with existing consumer bindings.
@@ -872,8 +872,14 @@ fallback. Cloud cutover must settle any observed legacy credential files first.
 ## Advanced provider routing (2026-10-02)
 
 Use the regular rows on **Connectors** to add OpenRouter, Boundless, Amazon Bedrock,
-Google Gemini, a Responses API, Messages API, Chat Completions API, or local
+Google Gemini, a Responses API, Messages API, Chat Completions API, Ollama, or local
 endpoint connection. Each row has its own Connect action and saved accounts.
+The Ollama row opens local endpoint setup prefilled with Ollama's documented
+[OpenAI-compatible endpoint](https://docs.ollama.com/api/openai-compatibility)
+(`http://localhost:11434/v1`), Chat Completions, and no authentication, which
+OpenCode and Hermes use. Every field stays editable. The saved account is an
+ordinary local endpoint, so it is listed under Local endpoint after setup.
+Enter model names as `ollama list` shows them.
 The catalog tags these entries `model-provider`; no category UI is shown.
 Responses-compatible gateways such as Emissary use the Responses API row.
 The native subscription/API-key onboarding remains the default. Provider choices

@@ -5,7 +5,7 @@ import type { ToolConnectionOwnership } from "./types/tool-access.js";
 
 export const CONNECTABLE_APP_SLUGS = new Set([
   "anthropic", "openai", "openrouter", "boundless", "xai", "antigravity", "bedrock",
-  "responses-api", "messages-api", "chat-completions-api", "local",
+  "responses-api", "messages-api", "chat-completions-api", "local", "ollama",
   "agentmail",
   "browser-use-cloud",
   "daytona",

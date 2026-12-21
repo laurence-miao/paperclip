@@ -256,3 +256,118 @@ it("connects Boundless with bearer API key routing and preserves region on recon
     grantId: "22222222-2222-4222-8222-222222222222",
   }));
 });
+
+it("prefills the Ollama preset as a no-auth local Chat Completions endpoint", async () => {
+  listAiConnectionsMock.mockResolvedValue({
+    currentUserId: "user-1",
+    canManageConnections: true,
+    connections: [],
+    pluginProviders: [],
+  });
+  createAiConnectionMock.mockResolvedValue({
+    connectionId: "33333333-3333-4333-8333-333333333333",
+    grantId: "44444444-4444-4444-8444-444444444444",
+  });
+
+  const onComplete = vi.fn();
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  flushSync(() => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <AiProviderSetup
+          companyId="company-1"
+          initialProvider="local"
+          initialProtocol="chat"
+          initialBaseUrl="http://localhost:11434/v1"
+          initialAuth="none"
+          providerLabel="Ollama"
+          onCancel={vi.fn()}
+          onComplete={onComplete}
+        />
+      </QueryClientProvider>,
+    );
+  });
+
+  await vi.waitFor(() => {
+    expect(container.textContent).toContain("Connect Ollama");
+  });
+  expect(container.querySelector<HTMLInputElement>('input[aria-label="Provider URL"]')?.value).toBe(
+    "http://localhost:11434/v1",
+  );
+  expect(container.querySelector('[aria-label="Authentication"]')?.textContent).toContain("No authentication");
+  expect(container.querySelector('input[aria-label="API key"]')).toBeNull();
+
+  const form = container.querySelector("form")!;
+  flushSync(() => {
+    form.dispatchEvent(new Event("submit", { bubbles: true, cancelable: true }));
+  });
+
+  await vi.waitFor(() => {
+    expect(createAiConnectionMock).toHaveBeenCalledTimes(1);
+  });
+  const [, payload] = createAiConnectionMock.mock.calls[0]!;
+  expect(payload).toMatchObject({
+    provider: "openai",
+    method: "api_key",
+    name: "Company Ollama",
+    ownership: "shared",
+    routing: {
+      kind: "local",
+      protocol: "chat",
+      auth: "none",
+      baseUrl: "http://localhost:11434/v1",
+      models: [],
+    },
+  });
+  expect(payload).not.toHaveProperty("apiKey");
+  expect(onComplete).toHaveBeenCalledWith(expect.objectContaining({
+    connectionId: "33333333-3333-4333-8333-333333333333",
+    grantId: "44444444-4444-4444-8444-444444444444",
+  }));
+});
+
+it("keeps a reconnected connection's saved endpoint over preset starting values", async () => {
+  listAiConnectionsMock.mockResolvedValue({
+    currentUserId: "user-1",
+    canManageConnections: true,
+    connections: [],
+    pluginProviders: [],
+  });
+  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } });
+
+  flushSync(() => {
+    root.render(
+      <QueryClientProvider client={client}>
+        <AiProviderSetup
+          companyId="company-1"
+          initialBaseUrl="http://localhost:11434/v1"
+          initialAuth="none"
+          reconnect={{
+            id: "55555555-5555-4555-8555-555555555555",
+            name: "Company Local endpoint",
+            provider: "openai",
+            method: "api_key",
+            ownership: "shared",
+            routing: {
+              kind: "local",
+              protocol: "chat",
+              baseUrl: "http://192.168.1.20:8080/v1",
+              auth: "bearer",
+              models: [],
+            },
+          } as never}
+          onCancel={vi.fn()}
+          onComplete={vi.fn()}
+        />
+      </QueryClientProvider>,
+    );
+  });
+
+  await vi.waitFor(() => {
+    expect(container.querySelector<HTMLInputElement>('input[aria-label="Provider URL"]')?.value).toBe(
+      "http://192.168.1.20:8080/v1",
+    );
+  });
+  expect(container.querySelector('input[aria-label="API key"]')).not.toBeNull();
+});

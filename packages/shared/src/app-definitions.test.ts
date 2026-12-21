@@ -33,7 +33,13 @@ import {
   SELF_SERVE_MCP_RESEARCH,
 } from "./self-serve-mcp-research.js";
 import { aiConnectionRouterAppDefinition } from "./ai-connection-router.js";
-import { aiConnectionCatalogSlug, aiProviderSetupPreset } from "./ai-provider-routing.js";
+import {
+  OLLAMA_DEFAULT_BASE_URL,
+  aiConnectionCatalogSlug,
+  aiProviderRoutingSchema,
+  aiProviderSetupPreset,
+  isAiRoutingCompatible,
+} from "./ai-provider-routing.js";
 import { appDefinitionSchema, appDefinitionsSchema } from "./validators/app-definition.js";
 
 const googleScope = (scope: string) =>
@@ -280,7 +286,7 @@ describe("AppDefinition catalog", () => {
   it("validates all Wave 1 definitions", () =>
     expect(() => appDefinitionsSchema.parse(APP_DEFINITIONS)).not.toThrow());
   it("lists model providers as regular tagged catalog entries", () => {
-    const slugs = ["openai", "anthropic", "openrouter", "boundless", "xai", "antigravity", "github-copilot", "bedrock", "responses-api", "messages-api", "chat-completions-api", "local"];
+    const slugs = ["openai", "anthropic", "openrouter", "boundless", "xai", "antigravity", "github-copilot", "bedrock", "responses-api", "messages-api", "chat-completions-api", "local", "ollama"];
     expect(APP_STORE_DEFINITIONS.filter(app => app.tags?.includes("model-provider")).map(app => app.slug).sort()).toEqual(slugs.sort());
     for (const slug of slugs) {
       const app = APP_STORE_DEFINITIONS.find(app => app.slug === slug)!;
@@ -309,6 +315,47 @@ describe("AppDefinition catalog", () => {
     });
     expect(aiConnectionCatalogSlug("openai", { kind: "boundless", protocol: "chat" })).toBe("boundless");
     expect(aiProviderSetupPreset("boundless")).toEqual({ provider: "boundless" });
+  });
+
+  it("offers Ollama as a prefilled no-auth local Chat Completions endpoint", () => {
+    const ollama = getAppStoreDefinition("ollama")!;
+    expect(ollama).toBeTruthy();
+    expect(ollama.name).toBe("Ollama");
+    expect(ollama.categories).toEqual(["ai"]);
+    expect(ollama.branding).toEqual({
+      logoUrl: "/brands/apps/ollama.svg",
+      darkLogoUrl: "/brands/apps/ollama-dark.svg",
+    });
+    expect(ollama.methods).toHaveLength(1);
+    expect(ollama.methods[0]).toMatchObject({
+      key: "ai-api_key",
+      purpose: "ai",
+      transport: "runtime_auth",
+      ai: { provider: "openai", method: "api_key" },
+    });
+
+    const preset = aiProviderSetupPreset("ollama")!;
+    expect(preset).toEqual({
+      provider: "local",
+      protocol: "chat",
+      label: "Ollama",
+      baseUrl: OLLAMA_DEFAULT_BASE_URL,
+      auth: "none",
+    });
+    expect(OLLAMA_DEFAULT_BASE_URL).toBe("http://localhost:11434/v1");
+    // The preset only prefills setup: the saved routing is an ordinary local
+    // endpoint that the strict routing contract accepts unchanged.
+    const routing = aiProviderRoutingSchema.parse({
+      kind: preset.provider,
+      protocol: preset.protocol,
+      baseUrl: preset.baseUrl,
+      auth: preset.auth,
+    });
+    expect(routing).toEqual({ kind: "local", protocol: "chat", baseUrl: OLLAMA_DEFAULT_BASE_URL, auth: "none", models: [] });
+    expect(aiConnectionCatalogSlug("openai", routing)).toBe("local");
+    expect(isAiRoutingCompatible(routing, "opencode_local")).toBe(true);
+    expect(isAiRoutingCompatible(routing, "hermes_local")).toBe(true);
+    expect(isAiRoutingCompatible(routing, "claude_local")).toBe(false);
   });
 
   it("contains every established provider plus the reviewed self-serve catalog", () => {
@@ -994,7 +1041,7 @@ describe("AppDefinition catalog", () => {
       "similarweb",
       "xero",
     ]);
-    expect(APP_STORE_DEFINITIONS).toHaveLength(332);
+    expect(APP_STORE_DEFINITIONS).toHaveLength(333);
     const connectableSlugs = new Set(
       CONNECTABLE_APP_DEFINITIONS.map((entry) => entry.slug),
     );

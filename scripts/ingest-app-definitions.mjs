@@ -2058,6 +2058,8 @@ const aiCatalogEntries = [
   { slug: "messages-api", name: "Messages API", provider: "anthropic", envKey: "ANTHROPIC_API_KEY", description: "Connect any compatible harness to an Anthropic Messages-compatible provider or gateway." },
   { slug: "chat-completions-api", name: "Chat Completions API", provider: "openai", envKey: "OPENAI_API_KEY", description: "Connect any compatible harness to a Chat Completions-compatible provider or gateway." },
   { slug: "local", name: "Local endpoint", provider: "openai", envKey: "OPENAI_API_KEY", description: "Use a local model server in the agent’s execution environment." },
+  // A prefilled local endpoint: saved accounts keep `local` routing (see aiProviderSetupPreset).
+  { slug: "ollama", name: "Ollama", provider: "openai", envKey: "OPENAI_API_KEY", description: "Use models from an Ollama server in the agent’s execution environment." },
 ];
 for (const { slug, name, provider, subscription, envKey, url, description } of aiCatalogEntries) {
   let app = apps.find(a => a.slug === slug);
